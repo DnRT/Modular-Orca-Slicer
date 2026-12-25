@@ -1,0 +1,12 @@
+diff --git a/include/cereal/details/static_object.hpp b/include/cereal/details/static_object.hpp
+index cd30348..2ec34d3 100644
+--- a/include/cereal/details/static_object.hpp
++++ b/include/cereal/details/static_object.hpp
+@@ -94,6 +94,7 @@ namespace cereal
+             std::unique_lock<std::mutex> lock;
+           #else
+           public:
++            LockGuard() = default; // C++20: a class with a declared constructor is no longer an aggregate
+ 	          LockGuard(LockGuard const &) = default; // prevents implicit copy ctor warning
+             ~LockGuard() CEREAL_NOEXCEPT {} // prevents variable not used
+           #endif
