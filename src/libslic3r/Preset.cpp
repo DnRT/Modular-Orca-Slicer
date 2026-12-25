@@ -1558,6 +1558,9 @@ static std::vector<std::string> s_Preset_print_options{
     "wave_overhang_min_length",
     "wave_overhang_max_iterations",
     "support_remaining_areas_after_wave_overhangs",
+    "enable_resource_optimizer",
+    "modular_infill_mode",
+    "wave_overhang_min_angle",
 };
 
 static std::vector<std::string> s_Preset_filament_options {/*"filament_colour", */ "default_filament_colour", "required_nozzle_HRC", "filament_diameter", "pellet_flow_coefficient", "volumetric_speed_coefficients", "filament_type",
