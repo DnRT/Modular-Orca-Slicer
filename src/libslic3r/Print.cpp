@@ -1,4 +1,3 @@
-#include "Modular/ModuleManager.hpp"
 #ifdef _WIN32
 // Keep this first. A header below reaches boost/regex, whose w32_regex_traits
 // needs the Win32 types declared already.
@@ -6,6 +5,7 @@
 #endif
 
 #include "PrintBase.hpp"
+#include "Modular/ModuleManager.hpp"
 #include <utility>
 #include <string>
 #include <mutex>
