@@ -1,4 +1,4 @@
-#include <catch2/catch.hpp>
+#include <catch2/catch_all.hpp>
 #include <libslic3r/Modular/OverhangStrategyRegistry.hpp>
 #include <libslic3r/Modular/Strategies/WaveOverhangs/WaveOverhangStrategy.hpp>
 #include <libslic3r/Flow.hpp>

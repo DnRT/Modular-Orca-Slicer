@@ -17,6 +17,9 @@
         using layout_left = std::layout_left;
     }
 #else
+    // The single header defaults to std, which would also clash with a real std::mdspan.
+    #define MDSPAN_IMPL_STANDARD_NAMESPACE Kokkos
+    #define MDSPAN_IMPL_PROPOSED_NAMESPACE Experimental
     #include "detail/kokkos_mdspan.hpp"
     namespace orca::compat {
         template <class ElementType, class Extents, class LayoutPolicy = Kokkos::layout_right, class AccessorPolicy = Kokkos::default_accessor<ElementType>>
