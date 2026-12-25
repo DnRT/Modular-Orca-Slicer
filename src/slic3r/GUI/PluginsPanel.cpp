@@ -395,7 +395,7 @@ void PluginsPanel::refresh_catalog()
             _L("Memoria RAM"),
             "v1.0.0",
             "FLUSH",
-            _L("Libera activamente búferes intermedios de capas al completar perímetros y relleno, estabilizando el consumo de RAM en modelos con cientos de capas (0.2 a 1.0mm)."),
+            _L("Libera la memoria sobrante de los búferes de capas al completar perímetros y relleno, sin descartar geometría (0.2 a 1.0mm)."),
             true,
             false
         }

@@ -509,7 +509,7 @@ void ModuleManager::on_slicing_pipeline_step(int step, const void* object) {
     if (is_layer_flusher_active() && object && m_layer_flusher) {
         if (step == 4) { // posInfill
             auto *obj = static_cast<PrintObject*>(const_cast<void*>(object));
-            std::cout << "[EagerLayerFlusher] posInfill complete: Flushing intermediate buffers across " 
+            std::cout << "[EagerLayerFlusher] posInfill complete: Reclaiming unused buffer capacity across " 
                       << obj->layers().size() << " layers" << std::endl;
             for (Layer *layer : obj->layers()) {
                 m_layer_flusher->flush_layer_buffers(layer);

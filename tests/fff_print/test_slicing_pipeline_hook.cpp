@@ -10,6 +10,7 @@
 #include <catch2/matchers/catch_matchers.hpp>
 #include "libslic3r/ExtrusionEntity.hpp"
 #include "libslic3r/PrintConfig.hpp"
+#include "libslic3r/Modular/ModuleManager.hpp"
 #include "test_helpers.hpp"
 using namespace Slic3r;
 
@@ -411,6 +412,22 @@ TEST_CASE("raw_slices captures post-hook geometry so a perimeter re-run keeps th
     const double w_restored = outer_slices_width(print);
     Slic3r::Print::set_slicing_pipeline_hook_fn(nullptr);
     CHECK_THAT(w_restored, WithinRel(w_mutated, 0.02)); // mutation survived the restore
+}
+
+TEST_CASE("The eager layer flusher keeps the geometry a re-slice restores", "[slicing_pipeline][modular]") {
+    auto& modules = Slic3r::Modular::ModuleManager::instance();
+    modules.set_plugin_active("eager_layer_flusher", true);
+    Slic3r::Print print; Slic3r::Model model;
+    auto config = Slic3r::DynamicPrintConfig::full_print_config();
+    init_print({cube(20)}, print, model, config);
+    print.process();
+    const double sliced = outer_slices_width(print);
+    for (Slic3r::Layer* l : print.objects().front()->layers())
+        l->restore_untyped_slices();
+    const double restored = outer_slices_width(print);
+    modules.set_plugin_active("eager_layer_flusher", false);
+    REQUIRE(sliced > 0.);
+    CHECK_THAT(restored, Catch::Matchers::WithinRel(sliced, 0.02));
 }
 
 // A plugin can mutate fill_surfaces at the new PrepareInfill seam and have make_fills consume

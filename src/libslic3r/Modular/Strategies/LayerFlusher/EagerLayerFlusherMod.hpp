@@ -8,10 +8,7 @@
 namespace Slic3r::Modular {
 
 // Community Plugin: Eager Layer Buffer Flusher
-// Proactively flushes intermediate slice geometries (raw_slices, unneeded contour tables)
-// as each layer completes its perimeter and infill calculations.
-// Universal across all nozzle diameters (0.2mm to 1.0mm) and layer counts (100 to 2000+ layers),
-// preventing continuous linear memory accumulation and stabilizing the RAM curve during massive slices.
+// Returns the unused capacity of the per-layer slice buffers once infill is done.
 class EagerLayerFlusherMod : public IOrcaMod {
 public:
     EagerLayerFlusherMod() = default;
@@ -22,7 +19,7 @@ public:
     const char* get_version() const override { return "1.0.0"; }
     const char* get_author() const override { return "Modular RepRap Community"; }
     const char* get_description() const override {
-        return "Eagerly reclaims RAM by releasing intermediate slice contour buffers after perimeters and infills are generated. Universal for any nozzle size.";
+        return "Reclaims the unused capacity of the slice contour buffers after perimeters and infills are generated. Universal for any nozzle size.";
     }
 
     SubsystemHook get_target_hook() const override {
@@ -41,23 +38,16 @@ public:
 
     bool is_active() const { return m_active; }
 
-    // Proactively flushes non-essential intermediate buffers for a completed layer
+    // Never clears the buffers: re-slicing restores the layer from raw_slices, and tool ordering
+    // reads them after infill.
     void flush_layer_buffers(Layer *layer) const {
         if (!m_active || !layer) return;
 
-        // Eagerly release intermediate raw_slices and non-overlap fill boundary buffers from all regions
         for (LayerRegion *layerm : layer->regions()) {
             if (!layerm) continue;
 
-            if (!layerm->raw_slices.empty()) {
-                layerm->raw_slices.clear();
-                layerm->raw_slices.shrink_to_fit();
-            }
-
-            if (!layerm->fill_no_overlap_expolygons.empty()) {
-                layerm->fill_no_overlap_expolygons.clear();
-                layerm->fill_no_overlap_expolygons.shrink_to_fit();
-            }
+            layerm->raw_slices.shrink_to_fit();
+            layerm->fill_no_overlap_expolygons.shrink_to_fit();
         }
     }
 

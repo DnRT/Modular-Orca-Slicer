@@ -26,8 +26,8 @@ A dedicated **"Plugins"** tab integrated directly into OrcaSlicer's top-level na
 * **Eliminates High-Poly Bottlenecks**: Drastically cuts slice times by 3x–5x on ultra-dense models (>1M–3M triangles such as Moon Lamps, lithophanes, and detailed 3D scans) by decimating sub-micrometer redundant vertices *before* feeding Arachne/Voronoi, with **zero visible loss of dimensional accuracy or surface detail**.
 
 ### 3. 🧹 Eager Layer Buffer Flusher
-* **Memory Curve Stabilization**: Slicing massive models with 1,000+ layers traditionally causes monotonic linear RAM accumulation.
-* **Rolling Deallocation**: Proactively deallocates non-essential intermediate buffers (`raw_slices`, non-overlap fill boundary polygons) as each layer completes its perimeter and infill calculations, keeping RAM consumption completely flat throughout long slices.
+* **Memory Curve Stabilization**: Slicing massive models with 1,000+ layers accumulates RAM as layers complete.
+* **Capacity Reclaim**: Returns the unused capacity of the intermediate buffers (`raw_slices`, non-overlap fill boundary polygons) once infill completes. The geometry itself is kept, because re-slicing and tool ordering read it.
 
 ### 4. 🌊 Multi-Strategy Overhang Engine
 * **Wave Overhangs**: Continuous adaptive sinusoidal toolpaths enabling self-supporting overhangs up to 85° without vertical support trees.
