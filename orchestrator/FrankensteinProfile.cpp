@@ -316,7 +316,7 @@ compat::expected<fs::path, std::string> FrankensteinManager::generate_manifest(c
     json j;
     j["modpack_id"] = pack.id;
     j["name"] = pack.name;
-    j["target_engine"] = "OrcaSlicer 2.5.0-dev";
+    j["target_engine"] = "OrcaSlicer 2.5.4";
     j["mods"] = json::array();
 
     for (const auto &m : pack.mods) {
