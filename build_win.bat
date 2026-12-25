@@ -593,7 +593,6 @@ REM runs one cl per core inside each one, so -j 1 would not give one
 REM compiler. CL_MPCount sets the /MP degree instead, and MSBuild reads
 REM properties from the environment, so nested deps builds inherit it. /m
 REM stays at its default of one project at a time.
-set "TrackFileAccess=false"
 set "JOBS_FLAG="
 if "%jobs%" == "" (
     if "%using_ninja%" == "OFF" (
