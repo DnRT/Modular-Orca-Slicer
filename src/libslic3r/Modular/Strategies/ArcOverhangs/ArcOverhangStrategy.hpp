@@ -39,13 +39,26 @@ public:
         std::vector<ExtrusionPaths> all_paths;
         Polygons all_covered;
 
-        for (const ExPolygon &expoly : ctx.overhang_area) {
-            if (expoly.empty()) continue;
+        // ctx.overhang_area is the whole island. Keep only what hangs, without the slivers of a sloped
+        // wall, plus a strip over the lower layer that anchors the arcs.
+        const ExPolygons hanging = opening_ex(diff_ex(ctx.overhang_area, ctx.lower_slices_polygons), float(flow.scaled_width() / 2));
+        const ExPolygons regions = intersection_ex(offset_ex(hanging, float(2 * flow.scaled_spacing())), ctx.overhang_area);
 
-            BoundingBox bb = expoly.contour.bounding_box();
-            Point center = bb.center();
-            coordf_t max_radius = 0.5 * std::sqrt(double(bb.size().x()) * double(bb.size().x()) + 
-                                                  double(bb.size().y()) * double(bb.size().y()));
+        for (const ExPolygon &expoly : regions) {
+            // Root the arcs on the supported edge. A piece with no support is left to the regular bridges.
+            const ExPolygons anchors = intersection_ex(ExPolygons{ expoly }, ctx.lower_slices_polygons);
+            if (anchors.empty()) continue;
+
+            const Point middle = expoly.contour.bounding_box().center();
+            Point center = anchors.front().point_projection(middle);
+            for (const ExPolygon &anchor : anchors) {
+                const Point candidate = anchor.point_projection(middle);
+                if ((candidate - middle).cast<double>().squaredNorm() < (center - middle).cast<double>().squaredNorm())
+                    center = candidate;
+            }
+            coordf_t max_radius = 0.;
+            for (const Point &pt : expoly.contour.points)
+                max_radius = std::max(max_radius, (pt - center).cast<double>().norm());
 
             if (max_radius < scaled_spacing) continue;
 
@@ -86,7 +99,7 @@ public:
             }
 
             if (!region_paths.empty()) {
-                all_covered.push_back(expoly.contour);
+                append(all_covered, to_polygons(expoly));
                 all_paths.push_back(std::move(region_paths));
             }
         }

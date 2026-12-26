@@ -1,7 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 #include "libslic3r/Config.hpp"
 #include "libslic3r/Model.hpp"
+#include <catch2/generators/catch_generators.hpp>
 #include <cstddef>
+#include <functional>
+#include <vector>
 #include <string>
 #include "libslic3r/Surface.hpp"
 #include <utility>
@@ -428,6 +431,70 @@ TEST_CASE("The eager layer flusher keeps the geometry a re-slice restores", "[sl
     modules.set_plugin_active("eager_layer_flusher", false);
     REQUIRE(sliced > 0.);
     CHECK_THAT(restored, Catch::Matchers::WithinRel(sliced, 0.02));
+}
+
+// Volume extruded with a bridge/overhang role and with any role, per layer.
+static std::vector<std::pair<double, double>> bridge_and_total_volume(const Slic3r::Print& print) {
+    std::function<void(const Slic3r::ExtrusionEntity*, std::pair<double, double>&)> add =
+        [&add](const Slic3r::ExtrusionEntity* e, std::pair<double, double>& v) {
+            auto path = [&v](const Slic3r::ExtrusionPath& p) {
+                v.second += p.total_volume();
+                if (Slic3r::is_bridge(p.role())) v.first += p.total_volume();
+            };
+            if (auto* c = dynamic_cast<const Slic3r::ExtrusionEntityCollection*>(e))
+                for (auto* child : c->entities) add(child, v);
+            else if (auto* l = dynamic_cast<const Slic3r::ExtrusionLoop*>(e))
+                for (auto& p : l->paths) path(p);
+            else if (auto* m = dynamic_cast<const Slic3r::ExtrusionMultiPath*>(e))
+                for (auto& p : m->paths) path(p);
+            else if (auto* p = dynamic_cast<const Slic3r::ExtrusionPath*>(e))
+                path(*p);
+        };
+    std::vector<std::pair<double, double>> out;
+    for (auto* l : print.objects().front()->layers()) {
+        out.emplace_back(0., 0.);
+        for (auto* r : l->regions()) { add(&r->perimeters, out.back()); add(&r->fills, out.back()); }
+    }
+    return out;
+}
+
+TEST_CASE("Overhang plugins leave supported infill alone", "[slicing_pipeline][modular]") {
+    auto slice = [](const std::vector<std::string>& plugins, const Slic3r::TriangleMesh& mesh) {
+        auto& modules = Slic3r::Modular::ModuleManager::instance();
+        for (auto& id : plugins) modules.set_plugin_active(id, true);
+        Slic3r::Print print; Slic3r::Model model;
+        init_print({mesh}, print, model, Slic3r::DynamicPrintConfig::full_print_config());
+        print.process();
+        for (auto& id : plugins) modules.set_plugin_active(id, false);
+        return bridge_and_total_volume(print);
+    };
+    const std::vector<std::string> plugins = GENERATE(
+        std::vector<std::string>{"wave_overhangs"}, std::vector<std::string>{"arc_overhangs"},
+        std::vector<std::string>{"wave_overhangs", "arc_overhangs", "resource_optimizer_lite", "modular_infill_walls",
+                                 "adaptive_2d_simplifier", "eager_layer_flusher"});
+    INFO("plugins: " << plugins.size() << ", first: " << plugins.front());
+
+    SECTION("a cube, where every layer rests on the one below") {
+        const auto off = slice({}, cube(20)), on = slice(plugins, cube(20));
+        REQUIRE(on.size() == off.size());
+        for (size_t i = 0; i < on.size(); ++i) {
+            INFO("layer " << i);
+            CHECK_THAT(on[i].first, Catch::Matchers::WithinAbs(off[i].first, 1e-6));
+            CHECK_THAT(on[i].second, Catch::Matchers::WithinRel(off[i].second, 0.02));
+        }
+    }
+    SECTION("a slab on a narrower base, where only the first slab layer hangs") {
+        Slic3r::TriangleMesh mesh = Slic3r::make_cube(20, 20, 5), slab = Slic3r::make_cube(40, 20, 5);
+        slab.translate(0.f, 0.f, 5.f);
+        mesh.merge(slab);
+        const auto on = slice(plugins, mesh);
+        size_t hanging = 0;
+        for (size_t i = 1; i < on.size(); ++i)
+            if (on[i].first > 0.2 * on[i].second) ++hanging;
+        // The slab's first layer, plus at most one internal bridge over the sparse infill per solid shell.
+        CHECK(hanging >= 1);
+        CHECK(hanging <= 3);
+    }
 }
 
 // A plugin can mutate fill_surfaces at the new PrepareInfill seam and have make_fills consume
